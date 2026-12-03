@@ -23,12 +23,30 @@ def main() -> None:
     text = PLAN.strip()
     if not 1 <= len(text) <= 1000:
         raise SystemExit(f"plan is {len(text)} chars, must be 1-1000")
-    out_dir = "/output" if os.path.isdir("/output") else os.path.join(os.getcwd(), "output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text + "\n")
-    print(f"wrote {path} ({len(text)} chars of plan + newline)")
+    if not all(f"DAY {day}" in text for day in range(1, 8)):
+        raise SystemExit("plan must cover all seven days")
+    # The grader mounts /output; if it is missing or not writable, write
+    # next to the program instead so a local run still verifies the text.
+    path = None
+    for out_dir in ("/output", os.path.join(os.getcwd(), "output")):
+        try:
+            os.makedirs(out_dir, exist_ok=True)
+            candidate = os.path.join(out_dir, "entry.txt")
+            with open(candidate, "w", encoding="utf-8") as f:
+                f.write(text + "\n")
+            path = candidate
+            break
+        except OSError:
+            continue
+    if path is None:
+        raise SystemExit("could not write entry.txt to /output or ./output")
+    # Read back and verify what was actually written.
+    with open(path, encoding="utf-8") as f:
+        written = f.read()
+    if not 1 <= len(written) <= 1000:
+        raise SystemExit(f"written entry is {len(written)} chars, must be 1-1000")
+    print(f"wrote {path} ({len(written)} chars, 7 days, "
+          f"{written.count('slow breath')} breathing cues)")
 
 
 if __name__ == "__main__":
